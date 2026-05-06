@@ -1,78 +1,87 @@
-import tkinter as Ventana 
-from tkinter import ttk # es pal combobox
+import mysql.connector
+import tkinter as Ventana
+from tkinter import messagebox
 
-class Formulario:
+class GestionPerfumeria:
     def __init__(self):
-        self.formulario = None
-        self.entry_nombre = None
-        self.entry_pass = None
-        self.combo_doc = None
+        self.host = "localhost"
+        self.user = "root"
+        self.password = ""
+        self.db = "perfumeria"
+        self.conexion = None
 
-    def iniciar_ventana(self):
-        self.formulario = Ventana.Tk() 
-        self.formulario.title("Registro de usuario")
-        self.formulario.geometry("500x700")
-        self.formulario.config(bg="beige", cursor="hand2") 
-        return self.formulario 
-    
-    def iniciar_preguntas(self):
-        Ventana.Label(self.formulario, text="DATOS DE ACCESO", bg="yellow", fg="white", font=("Arial", 12, "bold")).pack(pady=10)
+    def get_base_datos(self):
+        return self.db
 
-        Ventana.Label(self.formulario, text="Digite el nombre del cliente:", bg="yellow", fg="black").pack()
-        self.entry_nombre = Ventana.Entry(self.formulario)
-        self.entry_nombre.config(bg="light yellow")
-        self.entry_nombre.pack(pady=20)
+    def conectar(self):
+        try:
+            self.conexion = mysql.connector.connect(
+                host=self.host,
+                user=self.user,
+                password=self.password,
+                database=self.db
+            )
+            return self.conexion
+        except:
+            print("Error: No se pudo conectar a la perfumeria")
 
-        Ventana.Label(self.formulario, text="Digite el apellido:", bg="yellow", fg="black").pack()
-        self.entry_apellido = Ventana.Entry(self.formulario)
-        self.entry_apellido.config(bg="light yellow")
-        self.entry_apellido.pack(pady=20)
+    def insertar_producto(self, nombre, precio):
+        con = self.conectar()
+        cursor = con.cursor()
+        sql = "INSERT INTO productos (nombre, precio) VALUES (%s, %s)"
+        valores = (nombre, precio)
+        cursor.execute(sql, valores)
+        con.commit()
+        con.close()
 
-        Ventana.Label(self.formulario, text="Digite su contraseña:", bg="yellow", fg="black").pack()
-        self.entry_pass = Ventana.Entry(self.formulario, show="*")
-        self.entry_pass.config(bg="light yellow")
-        self.entry_pass.pack(pady=20)
+    def eliminar_producto(self, id_prod):
+        con = self.conectar()
+        cursor = con.cursor()
+        sql = f"DELETE FROM productos WHERE id = {id_prod}"
+        cursor.execute(sql)
+        con.commit()
+        con.close()
 
-        Ventana.Label(self.formulario, text="Tipo de documento:", bg="yellow", fg="black").pack()
-        self.combo_doc = ttk.Combobox(self.formulario, values=["Cédula", "Tarjeta de Identidad", "Pasaporte"])
-        self.combo_doc.pack(pady=20)
+class VentanaCRUD:
+    def __init__(self):
+        self.formulario = Ventana.Tk()
+        self.formulario.title("CRUD Perfumería")
+        self.formulario.geometry("500x500")
+        self.logica = GestionPerfumeria()
 
-        Ventana.Label(self.formulario, text="Digite su cédula:", bg="yellow", fg="black").pack()
-        self.entry_cedula = Ventana.Entry(self.formulario)
-        self.entry_cedula.config(bg="light yellow")
-        self.entry_cedula.pack(pady=20)
+    def ejecutar_vista(self):
+        Ventana.Label(self.formulario, text="PRODUCTO:").pack()
+        self.entry_nom = Ventana.Entry(self.formulario)
+        self.entry_nom.pack()
 
-        boton_enviar = Ventana.Button(self.formulario, text="Enviar Registro", command=self.hacer_clic)
-        boton_enviar.configure(bg="light yellow")
-        boton_enviar.pack(pady=30)
+        Ventana.Label(self.formulario, text="PRECIO:").pack()
+        self.entry_pre = Ventana.Entry(self.formulario)
+        self.entry_pre.pack()
 
-    def hacer_clic(self):
-        self.formulario.destroy()
+        boton_add = Ventana.Button(self.formulario, text="Registrar", command=lambda: self.registrar())
+        boton_add.pack()
 
-        self.formulario2 = Ventana.Tk()
-        self.formulario2.title("Datos Personales")
-        self.formulario2.geometry("500x700")
-        self.formulario2.config(bg="beige")
+        Ventana.Label(self.formulario, text="ID A BORRAR:").pack()
+        self.entry_id = Ventana.Entry(self.formulario)
+        self.entry_id.pack()
 
-        Ventana.Label(self.formulario2, text="Genero:", bg="yellow").pack()
+        boton_del = Ventana.Button(self.formulario, text="Eliminar", command=lambda: self.borrar())
+        boton_del.pack()
+        
+        return self.formulario
 
-        self.genero = Ventana.StringVar() #el stringvar sirve con radiobuttom, es lo mismo a decir self.genero = "", t guarda
-        radio1 = Ventana.Radiobutton(self.formulario2, text="Masculino", variable=self.genero, value="Masculino", bg="beige")
-        radio1.pack()
-        radio2 = Ventana.Radiobutton(self.formulario2, text="Femenino", variable=self.genero, value="Femenino", bg="beige")
-        radio2.pack()
-        radio3 = Ventana.Radiobutton(self.formulario2, text="Otro", variable=self.genero, value="Otro", bg="beige")
-        radio3.pack()
+    def registrar(self):
+        n = self.entry_nom.get()
+        p = self.entry_pre.get()
+        self.logica.insertar_producto(n, p)
+        messagebox.showinfo("Perfumería", "Guardado en la base de datos")
 
-        Ventana.Label(self.formulario2, text="Fecha de nacimiento:", bg="yellow").pack()
-        self.entry_fecha = Ventana.Entry(self.formulario2)
-        self.entry_fecha.pack(pady=20)
+    def borrar(self):
+        i = self.entry_id.get()
+        self.logica.eliminar_producto(i)
+        messagebox.showinfo("Perfumería", "Eliminado correctamente")
 
-        boton_final = Ventana.Button(self.formulario2, text="Hecho", command=self.finalizar)
-        boton_final.pack(pady=30)
-
-        self.formulario2.mainloop()
-
-    def finalizar(self):
-        print("La sesion ha sido guardada con exito")
-        self.formulario2.destroy()
+if __name__ == "__main__":
+    obj_app = VentanaCRUD()
+    form = obj_app.ejecutar_vista()
+    form.mainloop()
