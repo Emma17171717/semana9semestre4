@@ -1,6 +1,5 @@
-from formulario import Formulario
+from inicio_sesion import Inicio_sesion
 
-obj_formulario = Formulario()
-aux_formulario = obj_formulario.iniciar_ventana()
-obj_formulario.iniciar_preguntas()
-aux_formulario.mainloop()
+obj_ventana = Inicio_sesion("green")
+formulario = obj_ventana.ejecutar_preguntas()
+formulario.mainloop()
